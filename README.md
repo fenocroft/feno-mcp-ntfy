@@ -27,3 +27,20 @@ Status updates are append-only (`supports_live_edits = false`). ntfy does not pr
 ## Development
 
 `cargo test` runs parser, signature, API-mock publisher/subscriber, and SDK duplex framing tests using synthetic data. No live ntfy server or real credentials are used.
+
+## Container or native binary
+
+Build locally with rootless Podman (or replace `podman` with `docker`). The first command after the build checks the schema without any credentials.
+
+```sh
+podman build -t localhost/feno-mcp-ntfy:local .
+podman run --rm --network=none localhost/feno-mcp-ntfy:local --tools-json
+# Export the variables described above before launching the connector.
+podman run --rm -i --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  --env NTFY_URL --env NTFY_OUTBOUND_TOPIC --env NTFY_INBOUND_TOPIC --env NTFY_TOKEN --env NTFY_ACTOR_ID \
+  localhost/feno-mcp-ntfy:local
+```
+
+Use `-i` without a TTY: MCP JSON-RPC uses stdin and stdout. The image runs as UID 65532. Pass secrets by environment variable name at runtime, never as build arguments. Use an `NTFY_URL` reachable from the container; `localhost` refers to the container itself.
+
+For a release with a published image, `feno plugin install ntfy --method container` and `feno plugin enable ntfy --agent <agent-id> --method container` select the catalog's pinned GHCR image. Use `--method binary` for a native archive. Both modes expose the same tools and require the same host policy. See the [catalog guide](https://github.com/fenocroft/feno-plugins#native-and-container-delivery).
